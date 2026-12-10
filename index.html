@@ -592,6 +592,15 @@
         }
 
         .quiz-card { position: relative; }
+        #quizNoteBtn { position: absolute; top: 10px; right: 46px; font-size: 19px; color: var(--ink); }
+        #quizQCat { padding-right: 84px; }
+        #notePanel { display: none; margin: 10px 0 12px; }
+        .note-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+        .nt-btn { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; font-size: 12.5px; font-family: inherit; cursor: pointer; }
+        .nt-btn.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+        .nt-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; }
+        .nt-color.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+        #noteCanvas { display: block; width: 100%; height: 320px; border: 1px dashed var(--line); border-radius: 10px; background-color: #fbf8f0; background-image: radial-gradient(rgba(0,0,0,.14) 1px, transparent 1px); background-size: 20px 20px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
         .star-btn { background: none; border: none; font-size: 22px; line-height: 1; padding: 6px; cursor: pointer; color: var(--amber); }
         #quizStarBtn { position: absolute; top: 10px; right: 10px; }
         .topic-row { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; cursor: pointer; font-family: inherit; color: var(--ink); box-shadow: var(--shadow); }
@@ -1124,10 +1133,23 @@
                     <span id="quizCatLabel"></span>
                 </div>
                 <div class="quiz-card">
+                    <button type="button" class="star-btn" id="quizNoteBtn" onclick="toggleNotes()" aria-label="Poznámky a kreslenie">✎</button>
                     <button type="button" class="star-btn" id="quizStarBtn" onclick="toggleCurrentStar()" aria-label="Označiť otázku hviezdičkou">☆</button>
                     <div class="quiz-cat" id="quizQCat">Biológia · #1 · Sekcia</div>
                     <p class="quiz-q" id="quizQText">Otázka sa načítava…</p>
                     <img id="quizQImage" src="" alt="Obrázok k otázke" style="display:none; max-width:100%; border-radius:8px; margin:10px 0; border:1px solid var(--line);">
+                    <div id="notePanel">
+                        <div class="note-bar">
+                            <button type="button" class="nt-btn on" id="ntPen" onclick="setNoteTool('pen')">Pero</button>
+                            <button type="button" class="nt-btn" id="ntEraser" onclick="setNoteTool('eraser')">Guma</button>
+                            <button type="button" class="nt-color on" data-c="#1a1a1a" style="background:#1a1a1a;" aria-label="Čierna"></button>
+                            <button type="button" class="nt-color" data-c="#1f5fbf" style="background:#1f5fbf;" aria-label="Modrá"></button>
+                            <button type="button" class="nt-color" data-c="#c0392b" style="background:#c0392b;" aria-label="Červená"></button>
+                            <button type="button" class="nt-btn" onclick="undoNote()">Späť</button>
+                            <button type="button" class="nt-btn" onclick="clearNote()">Vymazať</button>
+                        </div>
+                        <canvas id="noteCanvas"></canvas>
+                    </div>
                     <div class="quiz-hint" id="quizHint">Môže byť správnych viac možností.</div>
                     <div class="options" id="quizOptions"></div>
                     <div class="result-banner" id="resultBanner"></div>
@@ -2036,6 +2058,7 @@ function renderQuizQuestion(){
   document.getElementById('quizCheckBtn').disabled = false;
   document.getElementById('quizNextBtn').style.display = 'none';
   updateQuizStar();
+  updateNotesPanel();
 }
 
 function vibrate(ms){
@@ -2762,13 +2785,251 @@ function startStarred(){
   launchQuiz(shuffle(questions.filter(q=>q._hasAnswer && starred.has(q._uid))));
 }
 
+/* ============ POZNÁMKY / KRESLENIE (Apple Pencil) ============ */
+// Plátno na čmáranie počas testu (napr. štruktúrny vzorec). Náčrt je viazaný na
+// otázku a drží sa do konca testu. Ťahy sa ukladajú ako body (0–1 podľa šírky),
+// takže sa dajú prekresliť pri otočení iPadu.
+const noteState = { open:false, tool:'pen', color:'#1a1a1a', size:2.2, penSeen:false, cur:null, pid:null };
+
+function noteStrokes(){
+  const s = quizSession;
+  if(!s) return [];
+  s.notes = s.notes || {};
+  return s.notes[s.idx] || (s.notes[s.idx] = []);
+}
+
+function drawSeg(ctx, st, a, b, w){
+  ctx.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = st.color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = st.erase ? st.size : st.size * (0.4 + 1.2 * b[2]);
+  ctx.beginPath();
+  ctx.moveTo(a[0] * w, a[1] * w);
+  ctx.lineTo(b[0] * w, b[1] * w);
+  ctx.stroke();
+}
+
+function redrawNotes(){
+  const c = document.getElementById('noteCanvas');
+  if(!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.getBoundingClientRect().width;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.restore();
+  noteStrokes().forEach(st=>{
+    for(let i = 0; i < st.pts.length; i++) drawSeg(ctx, st, st.pts[Math.max(0, i - 1)], st.pts[i], w);
+  });
+}
+
+function fitNoteCanvas(){
+  const c = document.getElementById('noteCanvas');
+  if(!c) return;
+  const r = c.getBoundingClientRect();
+  if(!r.width) return;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(r.width * dpr);
+  c.height = Math.round(r.height * dpr);
+  c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  redrawNotes();
+}
+
+function updateNoteBtn(){
+  const b = document.getElementById('quizNoteBtn');
+  if(!b) return;
+  b.style.color = noteStrokes().length ? 'var(--amber)' : '';
+}
+
+function updateNotesPanel(){
+  const panel = document.getElementById('notePanel');
+  if(!panel) return;
+  clearTimeout(noteState.holdT);
+  noteState.cur = null; noteState.pid = null; noteState.anchor = null;
+  panel.style.display = noteState.open ? 'block' : 'none';
+  if(noteState.open) fitNoteCanvas();
+  updateNoteBtn();
+}
+
+function toggleNotes(){ noteState.open = !noteState.open; updateNotesPanel(); }
+
+function setNoteTool(t){
+  noteState.tool = t;
+  document.getElementById('ntPen').classList.toggle('on', t === 'pen');
+  document.getElementById('ntEraser').classList.toggle('on', t === 'eraser');
+}
+
+// Pred každou zmenou sa uloží snímok zoznamu ťahov, aby "Späť" vedelo vrátiť
+// akúkoľvek zmenu (ťah, zmazanie preškrtnutím, Vymazať).
+function noteHist(){
+  const s = quizSession;
+  s.notesHist = s.notesHist || {};
+  return s.notesHist[s.idx] || (s.notesHist[s.idx] = []);
+}
+function noteSnapshot(){
+  const h = noteHist();
+  h.push(noteStrokes().slice());
+  if(h.length > 60) h.shift();
+}
+function setNoteStrokes(arr){ noteStrokes(); quizSession.notes[quizSession.idx] = arr; }
+
+function undoNote(){
+  if(!quizSession) return;
+  const h = noteHist();
+  if(!h.length) return;
+  setNoteStrokes(h.pop());
+  redrawNotes();
+  updateNoteBtn();
+}
+
+function clearNote(){
+  const st = noteStrokes();
+  if(!st.length) return;
+  noteSnapshot();
+  setNoteStrokes([]);
+  redrawNotes();
+  updateNoteBtn();
+}
+
+// Zmazanie preškrtnutím (ako v Apple Poznámkach): keď niečo fest preškrtáš
+// (cikcak) a chvíľu podržíš, ťahy, ktorých sa preškrtnutie dotklo, zmiznú.
+function distToSeg(x, y, a, b){
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  let t = l2 ? ((x - a[0]) * dx + (y - a[1]) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
+}
+
+function scratchOut(st, w){
+  const P = [];
+  st.pts.forEach(p=>{
+    const x = p[0] * w, y = p[1] * w, l = P[P.length - 1];
+    if(!l || Math.hypot(x - l[0], y - l[1]) >= 6) P.push([x, y]);
+  });
+  if(P.length < 8) return false;
+  let L = 0, minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for(let i = 0; i < P.length; i++){
+    minX = Math.min(minX, P[i][0]); maxX = Math.max(maxX, P[i][0]);
+    minY = Math.min(minY, P[i][1]); maxY = Math.max(maxY, P[i][1]);
+    if(i) L += Math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]);
+  }
+  const D = Math.hypot(maxX - minX, maxY - minY);
+  if(D < 24) return false;
+  let turns = 0;
+  for(let i = 2; i < P.length; i++){
+    const ax = P[i-1][0] - P[i-2][0], ay = P[i-1][1] - P[i-2][1];
+    const bx = P[i][0] - P[i-1][0], by = P[i][1] - P[i-1][1];
+    if(ax * bx + ay * by < -0.5 * Math.hypot(ax, ay) * Math.hypot(bx, by)) turns++; // obrat o > 120°
+  }
+  if(turns < 4 || L < 2.5 * D) return false; // nie je to cikcak
+  const thr = 14, segs = [];
+  for(let i = 1; i < P.length; i++) segs.push([P[i-1], P[i]]);
+  const strokes = noteStrokes();
+  const idx = strokes.indexOf(st);
+  const dead = new Set();
+  for(let i = 0; i < idx; i++){
+    const o = strokes[i];
+    if(o.erase) continue;
+    for(const q of o.pts){
+      const x = q[0] * w, y = q[1] * w;
+      if(x < minX - thr || x > maxX + thr || y < minY - thr || y > maxY + thr) continue;
+      if(segs.some(sg => distToSeg(x, y, sg[0], sg[1]) < thr)){ dead.add(o); break; }
+    }
+  }
+  if(!dead.size) return false; // nič pod ním nebolo → ostane ako obyčajná čiara
+  setNoteStrokes(strokes.filter(o => o !== st && !dead.has(o)));
+  redrawNotes();
+  updateNoteBtn();
+  vibrate(15);
+  return true;
+}
+
+function initNotes(){
+  const c = document.getElementById('noteCanvas');
+  if(!c) return;
+  const pos = e=>{
+    const r = c.getBoundingClientRect();
+    const p = (e.pointerType === 'pen' && e.pressure > 0) ? e.pressure : 0.5;
+    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.width, p];
+  };
+  const width = ()=> c.getBoundingClientRect().width;
+
+  c.addEventListener('pointerdown', e=>{
+    if(e.pointerType === 'pen') noteState.penSeen = true;
+    if(e.pointerType === 'touch' && noteState.penSeen) return; // dlaň/prst ignorujeme, keď sa kreslí perom
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    if(noteState.pid !== null) return;
+    e.preventDefault();
+    try{ c.setPointerCapture(e.pointerId); }catch(err){}
+    const erase = noteState.tool === 'eraser';
+    const st = { erase, color: noteState.color, size: erase ? 18 : noteState.size, pts: [pos(e)] };
+    noteSnapshot();
+    noteStrokes().push(st);
+    noteState.cur = st;
+    noteState.pid = e.pointerId;
+    noteState.anchor = null;
+    drawSeg(c.getContext('2d'), st, st.pts[0], st.pts[0], width());
+  });
+
+  c.addEventListener('pointermove', e=>{
+    const st = noteState.cur;
+    if(!st || e.pointerId !== noteState.pid) return;
+    e.preventDefault();
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+    const ctx = c.getContext('2d'), w = width();
+    evs.forEach(ev=>{
+      const prev = st.pts[st.pts.length - 1], p = pos(ev);
+      st.pts.push(p);
+      drawSeg(ctx, st, prev, p, w);
+    });
+    // Podržanie na mieste (~0,45 s) po preškrtnutí → zmaže preškrtnuté ťahy.
+    // Malé chvenie pera (do 4 px) sa za pohyb nepočíta.
+    if(!st.erase){
+      const r = c.getBoundingClientRect(), ex = e.clientX - r.left, ey = e.clientY - r.top;
+      if(!noteState.anchor || Math.hypot(ex - noteState.anchor[0], ey - noteState.anchor[1]) > 4){
+        noteState.anchor = [ex, ey];
+        clearTimeout(noteState.holdT);
+        noteState.holdT = setTimeout(()=>{
+          const cur = noteState.cur;
+          if(cur && scratchOut(cur, width())) noteState.cur = null; // dotyk trvá, ale ďalej sa nekreslí
+        }, 450);
+      }
+    }
+  });
+
+  const end = e=>{
+    if(e.pointerId !== noteState.pid) return;
+    clearTimeout(noteState.holdT);
+    noteState.cur = null;
+    noteState.pid = null;
+    noteState.anchor = null;
+    updateNoteBtn();
+  };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+
+  document.querySelectorAll('.nt-color').forEach(b=>{
+    b.onclick = ()=>{
+      noteState.color = b.dataset.c;
+      document.querySelectorAll('.nt-color').forEach(x=>x.classList.toggle('on', x === b));
+      setNoteTool('pen');
+    };
+  });
+
+  if(window.ResizeObserver) new ResizeObserver(()=>{ if(noteState.open) fitNoteCanvas(); }).observe(c);
+  window.addEventListener('resize', ()=>{ if(noteState.open) fitNoteCanvas(); });
+}
+
 /* ============ ČO JE NOVÉ (okno po aktualizácii) ============ */
 // Pri každej novej verzii zmeň 'id' a prepíš 'items' — okno sa ukáže každému
 // používateľovi jednorazovo, kým ho nezavrie (krížik alebo "Zavrieť").
 const WHATS_NEW = {
-  id: '2026-11-18e',
+  id: '2026-11-18g',
   title: 'Čo je nové',
   items: [
+    'Poznámky: ikonka ✎ v rohu otázky otvorí plátno na kreslenie (napr. štruktúrny vzorec). Funguje s Apple Pencil, prst sa pri pere ignoruje. Keď niečo fest preškrtáš (cikcak) a podržíš, preškrtnuté ťahy zmiznú — ako v Apple Poznámkach. „Späť“ to vráti.',
     'Tmavý režim: v Štatistiky → Nastavenia → Vzhľad vyberieš svetlú, tmavú alebo podľa systému.',
     'Opakovanie je nekonečný feed: po každých 100 otázkach (chémia a biológia pomiešané) uvidíš výsledok a môžeš pokračovať ďalšou stovkou. Najprv idú otázky, ktoré si pokazil, potom tie, ktoré je čas zopakovať (algoritmus SM-2), a nové. Okruhy, ktorým sa práve venuješ, si nastavíš v záložke Opakovanie.',
     'Slabé témy: v záložke Opakovanie vidíš témy s najnižšou úspešnosťou a ťuknutím spustíš test z nich.',
@@ -2836,6 +3097,7 @@ function showWhatsNew(){
 /* ============ INIT ============ */
 applyTheme();
 renderThemeChips();
+initNotes();
 migrateSRS();
 renderHome();
 renderQuizSetup();
