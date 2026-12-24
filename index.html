@@ -2594,8 +2594,37 @@ function migrateSRS(){
 // Okruhy, ktorým sa práve venuješ (kľúče "chemia:atom", "biologia:rastliny", ...).
 // Prázdny výber = všetky okruhy.
 const REPEAT_SEC_KEY = 'quiz_repeat_sections';
+// V záložke Opakovanie je prvá sekcia chémie rozdelená na Názvoslovie (1–60)
+// a Pojmy, vzťahy (61–110 + k nim patriace príklady 451–475). Test a nastavenia
+// mimo Opakovania ostávajú nezmenené.
+const REPEAT_SECTIONS = {
+  biologia: SECTIONS_BY_SUBJECT.biologia,
+  chemia: SECTIONS_BY_SUBJECT.chemia.flatMap(sec => sec.id === 'pojmy'
+    ? [{ id: 'nazvoslovie', label: 'Názvoslovie' }, { id: 'pojmy_vztahy', label: 'Pojmy, vzťahy' }]
+    : [sec])
+};
+function repeatSecIds(q){
+  return (q._sections || []).map(sec=>{
+    if(q.subject === 'chemia' && sec.id === 'pojmy') return (q.id >= 1 && q.id <= 60) ? 'nazvoslovie' : 'pojmy_vztahy';
+    return sec.id;
+  });
+}
+function repeatLabel(subject, id){
+  const sec = REPEAT_SECTIONS[subject].find(x=>x.id === id);
+  return sec ? sec.label : id;
+}
+
 function loadRepeatSections(){
-  try{ return new Set(JSON.parse(localStorage.getItem(REPEAT_SEC_KEY)) || []); }catch(e){ return new Set(); }
+  let set;
+  try{ set = new Set(JSON.parse(localStorage.getItem(REPEAT_SEC_KEY)) || []); }catch(e){ return new Set(); }
+  // Starý výber celej sekcie "pojmy" → obe nové časti.
+  if(set.has('chemia:pojmy')){
+    set.delete('chemia:pojmy');
+    set.add('chemia:nazvoslovie');
+    set.add('chemia:pojmy_vztahy');
+    try{ localStorage.setItem(REPEAT_SEC_KEY, JSON.stringify(Array.from(set))); }catch(e){}
+  }
+  return set;
 }
 let repeatSections = loadRepeatSections();
 function saveRepeatSections(){
@@ -2624,10 +2653,10 @@ function matchesRepeatExamples(q){
 function inRepeatScope(q){
   if(!matchesRepeatExamples(q)) return false;
   if(!repeatSections.size) return true;
-  return (q._sections || []).some(sec=>repeatSections.has(sectionKey(q.subject, sec.id)));
+  return repeatSecIds(q).some(id=>repeatSections.has(sectionKey(q.subject, id)));
 }
 function toggleRepeatSubject(subject){
-  const keys = SECTIONS_BY_SUBJECT[subject].map(sec=>sectionKey(subject, sec.id));
+  const keys = REPEAT_SECTIONS[subject].map(sec=>sectionKey(subject, sec.id));
   const all = keys.every(k=>repeatSections.has(k));
   keys.forEach(k=>{ if(all) repeatSections.delete(k); else repeatSections.add(k); });
   saveRepeatSections();
@@ -2636,9 +2665,9 @@ function toggleRepeatSubject(subject){
 function renderRepeatScope(){
   [['chemia','repeatChipsChem','repeatAllChem'], ['biologia','repeatChipsBio','repeatAllBio']].forEach(([subject, chipsId, allId])=>{
     const wrap = document.getElementById(chipsId);
-    wrap.innerHTML = SECTIONS_BY_SUBJECT[subject].map(sec=>{
+    wrap.innerHTML = REPEAT_SECTIONS[subject].map(sec=>{
       const key = sectionKey(subject, sec.id);
-      const n = questions.filter(q=>q.subject === subject && q._hasAnswer && matchesRepeatExamples(q) && (q._sections || []).some(x=>x.id === sec.id)).length;
+      const n = questions.filter(q=>q.subject === subject && q._hasAnswer && matchesRepeatExamples(q) && repeatSecIds(q).includes(sec.id)).length;
       return `<div class="chip ${repeatSections.has(key) ? 'selected' : ''}" data-key="${key}">${sec.label} <span style="opacity:.6; font-family:var(--mono); font-size:11px;">(${n})</span></div>`;
     }).join('');
     wrap.querySelectorAll('.chip').forEach(c=>{
@@ -2649,7 +2678,7 @@ function renderRepeatScope(){
         renderRepeat();
       };
     });
-    const allSel = SECTIONS_BY_SUBJECT[subject].every(sec=>repeatSections.has(sectionKey(subject, sec.id)));
+    const allSel = REPEAT_SECTIONS[subject].every(sec=>repeatSections.has(sectionKey(subject, sec.id)));
     document.getElementById(allId).textContent = allSel ? 'zrušiť výber' : 'vybrať všetky';
   });
   document.querySelectorAll('#repeatExamples button').forEach(b=>{
@@ -2755,9 +2784,9 @@ function renderWeakTopics(){
   questions.forEach(q=>{
     const st = perQStats[q._uid];
     if(!st) return;
-    (q._sections || []).forEach(sec=>{
-      const k = sectionKey(q.subject, sec.id);
-      const t = map[k] = map[k] || { key:k, subject:q.subject, label:sec.label, c:0, w:0 };
+    repeatSecIds(q).forEach(id=>{
+      const k = sectionKey(q.subject, id);
+      const t = map[k] = map[k] || { key:k, subject:q.subject, label:repeatLabel(q.subject, id), c:0, w:0 };
       t.c += st.correctCount; t.w += st.wrongCount;
     });
   });
@@ -2786,7 +2815,7 @@ function renderWeakTopics(){
 
 // Test z jednej témy: najprv sa uprednostnia otázky, ktoré si naposledy zle zodpovedal.
 function startTopic(key){
-  const pool = questions.filter(q=>q._hasAnswer && (q._sections || []).some(sec=>sectionKey(q.subject, sec.id) === key));
+  const pool = questions.filter(q=>q._hasAnswer && repeatSecIds(q).some(id=>sectionKey(q.subject, id) === key));
   const n = setupState.count === 'custom' ? (setupState.customCount || 9999) : setupState.count;
   const isWrong = q => perQStats[q._uid] && perQStats[q._uid].lastResult === false;
   const ordered = shuffle(pool.filter(isWrong)).concat(shuffle(pool.filter(q=>!isWrong(q))));
@@ -3064,12 +3093,12 @@ function initNotes(){
 // Pri každej novej verzii zmeň 'id' a prepíš 'items' — okno sa ukáže každému
 // používateľovi jednorazovo, kým ho nezavrie (krížik alebo "Zavrieť").
 const WHATS_NEW = {
-  id: '2026-11-18h',
+  id: '2026-11-18i',
   title: 'Čo je nové',
   items: [
     'Poznámky: ikonka ✎ v rohu otázky otvorí plátno na kreslenie (napr. štruktúrny vzorec). Funguje s Apple Pencil, prst sa pri pere ignoruje. Keď niečo fest preškrtáš (cikcak) a podržíš, preškrtnuté ťahy zmiznú — ako v Apple Poznámkach. „Späť“ to vráti.',
     'Tmavý režim: v Štatistiky → Nastavenia → Vzhľad vyberieš svetlú, tmavú alebo podľa systému.',
-    'Opakovanie je nekonečný feed: po každých 100 otázkach (chémia a biológia pomiešané) uvidíš výsledok a môžeš pokračovať ďalšou stovkou. Najprv idú otázky, ktoré si pokazil, potom tie, ktoré je čas zopakovať (algoritmus SM-2), a nové. Okruhy, ktorým sa práve venuješ, si nastavíš v záložke Opakovanie, v chémii aj to, či chceš príklady: s nimi, bez nich alebo iba príklady.',
+    'Opakovanie je nekonečný feed: po každých 100 otázkach (chémia a biológia pomiešané) uvidíš výsledok a môžeš pokračovať ďalšou stovkou. Najprv idú otázky, ktoré si pokazil, potom tie, ktoré je čas zopakovať (algoritmus SM-2), a nové. Okruhy, ktorým sa práve venuješ, si nastavíš v záložke Opakovanie, v chémii aj to, či chceš príklady: s nimi, bez nich alebo iba príklady. Prvá sekcia chémie je tu rozdelená na Názvoslovie a Pojmy, vzťahy.',
     'Slabé témy: v záložke Opakovanie vidíš témy s najnižšou úspešnosťou a ťuknutím spustíš test z nich.',
     'Hviezdička ★ v rohu otázky: označené otázky nájdeš v záložke Otázky a môžeš z nich spustiť test.',
     'Nastavenie „Zamknúť označenú odpoveď“ nájdeš v Štatistiky → Nastavenia.'

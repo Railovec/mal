@@ -48062,7 +48062,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "D",
         correct: false,
-        text: "po vyžiarení a častice sa hmotnosť atómu zníži o 4 a protónové číslo sa zmení o +2",
+        text: "po vyžiarení α častice sa hmotnosť atómu zníži o 4 a protónové číslo sa zmení o +2",
       },
       {
         letter: "E",
