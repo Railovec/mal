@@ -1263,6 +1263,11 @@
                     <div class="lbl">otázok na teba čaká</div>
                     <div id="repeatBreakdown" style="font-size:12.5px; opacity:.7; margin-top:10px; line-height:1.5;"></div>
                 </div>
+                <div style="font-size:11.5px; opacity:.6; margin-bottom:5px;">Možnosti v otázke (4 = náhodné, ako ostrý test)</div>
+                <div class="seg" id="repeatOptions" role="group" aria-label="Počet možností v otázke" style="margin-bottom:12px;">
+                    <button type="button" data-m="random4">4 možnosti</button>
+                    <button type="button" data-m="full">Všetky (8)</button>
+                </div>
                 <button class="btn btn-primary" id="repeatStartBtn" onclick="startRepeat()">Spustiť</button>
 
                 <details style="margin-top:16px;">
@@ -2630,6 +2635,25 @@ let repeatSections = loadRepeatSections();
 function saveRepeatSections(){
   try{ localStorage.setItem(REPEAT_SEC_KEY, JSON.stringify(Array.from(repeatSections))); }catch(e){}
 }
+// Počet možností v otázke pri opakovaní: 'random4' = 4 náhodné (ako ostrý test),
+// 'full' = všetky (8). Platí pre feed aj testy zo slabých tém; nezávisí od
+// nastavenia v záložke Test.
+const REPEAT_OPT_KEY = 'quiz_repeat_options';
+function loadRepeatOptions(){
+  try{ return localStorage.getItem(REPEAT_OPT_KEY) === 'random4' ? 'random4' : 'full'; }catch(e){ return 'full'; }
+}
+let repeatOptions = loadRepeatOptions();
+function renderRepeatOptions(){
+  document.querySelectorAll('#repeatOptions button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.m === repeatOptions);
+    b.onclick = ()=>{
+      repeatOptions = b.dataset.m;
+      try{ localStorage.setItem(REPEAT_OPT_KEY, repeatOptions); }catch(e){}
+      renderRepeatOptions();
+    };
+  });
+}
+
 // Chémia: príklady (výpočtové úlohy) — 'with' = aj s príkladmi (predvolené),
 // 'without' = bez príkladov, 'only' = iba príklady. Biológie sa to netýka.
 const REPEAT_EX_KEY = 'quiz_repeat_examples';
@@ -2724,18 +2748,19 @@ function repeatBatchSize(){
 }
 
 // Spoločný štart testu z hotového zoznamu otázok.
-function launchQuiz(pool, mode){
+function launchQuiz(pool, mode, optMode){
   if(!pool.length){ alert('Žiadne otázky na zobrazenie.'); return; }
-  if(setupState.optionsMode === 'random4') pool = pool.map(q => pickRandomOptionsSubset(q, 4));
+  if((optMode || setupState.optionsMode) === 'random4') pool = pool.map(q => pickRandomOptionsSubset(q, 4));
   quizSession = { items: pool, idx:0, correct:0, wrong:0, points:0, maxPoints:0, answered:false, selected:new Set(), startTs: Date.now(), timerInterval:null, mode: mode || null };
   goTo('quiz');
   renderQuizQuestion();
   startQuizTimer();
 }
 
-function startRepeat(){ launchQuiz(buildFeed().items, 'repeat'); }
+function startRepeat(){ launchQuiz(buildFeed().items, 'repeat', repeatOptions); }
 
 function renderRepeat(){
+  renderRepeatOptions();
   renderRepeatScope();
   const f = buildFeed();
   document.getElementById('repeatBig').textContent = f.items.length;
@@ -2819,7 +2844,7 @@ function startTopic(key){
   const n = setupState.count === 'custom' ? (setupState.customCount || 9999) : setupState.count;
   const isWrong = q => perQStats[q._uid] && perQStats[q._uid].lastResult === false;
   const ordered = shuffle(pool.filter(isWrong)).concat(shuffle(pool.filter(q=>!isWrong(q))));
-  launchQuiz(shuffle(ordered.slice(0, n)));
+  launchQuiz(shuffle(ordered.slice(0, n)), null, repeatOptions);
 }
 
 const STAR_KEY = 'quiz_starred';
@@ -3093,12 +3118,12 @@ function initNotes(){
 // Pri každej novej verzii zmeň 'id' a prepíš 'items' — okno sa ukáže každému
 // používateľovi jednorazovo, kým ho nezavrie (krížik alebo "Zavrieť").
 const WHATS_NEW = {
-  id: '2026-11-18i',
+  id: '2026-11-18j',
   title: 'Čo je nové',
   items: [
     'Poznámky: ikonka ✎ v rohu otázky otvorí plátno na kreslenie (napr. štruktúrny vzorec). Funguje s Apple Pencil, prst sa pri pere ignoruje. Keď niečo fest preškrtáš (cikcak) a podržíš, preškrtnuté ťahy zmiznú — ako v Apple Poznámkach. „Späť“ to vráti.',
     'Tmavý režim: v Štatistiky → Nastavenia → Vzhľad vyberieš svetlú, tmavú alebo podľa systému.',
-    'Opakovanie je nekonečný feed: po každých 100 otázkach (chémia a biológia pomiešané) uvidíš výsledok a môžeš pokračovať ďalšou stovkou. Najprv idú otázky, ktoré si pokazil, potom tie, ktoré je čas zopakovať (algoritmus SM-2), a nové. Okruhy, ktorým sa práve venuješ, si nastavíš v záložke Opakovanie, v chémii aj to, či chceš príklady: s nimi, bez nich alebo iba príklady. Prvá sekcia chémie je tu rozdelená na Názvoslovie a Pojmy, vzťahy.',
+    'Opakovanie je nekonečný feed: po každých 100 otázkach (chémia a biológia pomiešané) uvidíš výsledok a môžeš pokračovať ďalšou stovkou. Najprv idú otázky, ktoré si pokazil, potom tie, ktoré je čas zopakovať (algoritmus SM-2), a nové. Okruhy, ktorým sa práve venuješ, si nastavíš v záložke Opakovanie, v chémii aj to, či chceš príklady: s nimi, bez nich alebo iba príklady. Prvá sekcia chémie je tu rozdelená na Názvoslovie a Pojmy, vzťahy. Počet možností (4 alebo 8) si vyberieš priamo v Opakovaní.',
     'Slabé témy: v záložke Opakovanie vidíš témy s najnižšou úspešnosťou a ťuknutím spustíš test z nich.',
     'Hviezdička ★ v rohu otázky: označené otázky nájdeš v záložke Otázky a môžeš z nich spustiť test.',
     'Nastavenie „Zamknúť označenú odpoveď“ nájdeš v Štatistiky → Nastavenia.'
