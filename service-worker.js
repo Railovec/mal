@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zapisnik-cache-v11.3';
+const CACHE_NAME = 'zapisnik-cache-v11.4';
 // pepíš update v index.html pre pop-up
 //const WHATS_NEW = {
 const ASSETS = [

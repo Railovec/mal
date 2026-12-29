@@ -46694,7 +46694,7 @@ window.QUESTIONS_DATA = [
     id: 113,
     source_url: "https://mediktest.sk/otazky/upjs/chemia/68038",
     options: [
-      { letter: "A", correct: false, text: "predstavujú izotopy rádia nRa" },
+      { letter: "A", correct: false, text: "predstavujú izotopy rádia ₈₈Ra" },
       {
         letter: "B",
         correct: true,
@@ -46741,12 +46741,12 @@ window.QUESTIONS_DATA = [
       },
       { letter: "B", correct: false, text: "závisí iba od teploty a tlaku" },
       { letter: "C", correct: true, text: "nezávisí od vonkajších podmienok" },
-      { letter: "D", correct: false, text: "dosahuje čas maxi1nálne 2 dní" },
+      { letter: "D", correct: false, text: "dosahuje čas maximálne 2 dní" },
       { letter: "E", correct: true, text: "môže trvať až milióny rokov" },
       {
         letter: "F",
         correct: true,
-        text: "nezávisí na množstve pôvod11ého nuklidu",
+        text: "nezávisí na množstve pôvodného nuklidu",
       },
       { letter: "G", correct: false, text: "s rastom teploty klesá" },
       {
@@ -46883,7 +46883,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "C",
         correct: true,
-        text: "môže nadobúdať celkom 2 / + 1 hodnôt, čo zodpovedá počtu orbitálov určitého typu",
+        text: "môže nadobúdať celkom 2 l + 1 hodnôt, čo zodpovedá počtu orbitálov určitého typu",
       },
       {
         letter: "D",
@@ -46908,7 +46908,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "H",
         correct: true,
-        text: "nadobúda pre / = 3 hodnoty -1, -2, -3, 0, 1, 2, 3",
+        text: "nadobúda pre l = 3 hodnoty -1, -2, -3, 0, 1, 2, 3",
       },
     ],
     correct_answers: ["A", "B", "C", "H"],
@@ -47000,7 +47000,7 @@ window.QUESTIONS_DATA = [
         correct: false,
         text: "sú iné názvy pre rádioaktívne prvky",
       },
-      { letter: "C", correct: true, text: "sú napr. ¹⁷₈O, ¹²₅B, ¹¹²₄₈gCd" },
+      { letter: "C", correct: true, text: "sú napr. ¹⁷₈O, ¹²₅B, ¹¹²₄₈Cd" },
       { letter: "D", correct: false, text: "sú všetky chemické indivíduá" },
       {
         letter: "E",
@@ -47152,7 +47152,7 @@ window.QUESTIONS_DATA = [
       { letter: "H", correct: true, text: "0, 1, 2" },
     ],
     correct_answers: ["B", "C", "G", "H"],
-    question: "Aké hodnoty môže nadobúdať magnetické kvantové číslo, ak / = 2",
+    question: "Aké hodnoty môže nadobúdať magnetické kvantové číslo, ak l = 2",
   },
   {
     id: 127,
@@ -47347,7 +47347,7 @@ window.QUESTIONS_DATA = [
     id: 131,
     source_url: "https://mediktest.sk/otazky/upjs/chemia/68056",
     options: [
-      { letter: "A", correct: true, text: "atóm ¹¹₅B: [He] 2s² 2px¹" },
+      { letter: "A", correct: true, text: "atóm ¹¹₅B: [He] 2s² 2pₓ¹" },
       {
         letter: "B",
         correct: true,
@@ -47359,10 +47359,10 @@ window.QUESTIONS_DATA = [
         text: "atóm ₂₂Ti: 1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d²",
       },
       { letter: "D", correct: true, text: "katión ₁₉K⁺: [Ar]" },
-      { letter: "E", correct: false, text: "atóm ₁₆S: 1s² 2s² 2p⁶ 3s² 3px¹" },
+      { letter: "E", correct: false, text: "atóm ₁₆S: 1s² 2s² 2p⁶ 3s² 3pₓ¹" },
       { letter: "F", correct: false, text: "anión ₈O²⁻ : [Ne] 3s²" },
-      { letter: "G", correct: false, text: "atóm ₃Li: 1s² 2s¹ 2px¹" },
-      { letter: "H", correct: true, text: "atóm ₇N: 1s² 2s² 2pₓ¹ 2py¹ 2pz¹" },
+      { letter: "G", correct: false, text: "atóm ₃Li: 1s² 2s¹ 2pₓ¹" },
+      { letter: "H", correct: true, text: "atóm ₇N: 1s² 2s² 2pₓ¹ 2pᵧ¹ 2p₂¹" },
     ],
     correct_answers: ["A", "B", "D", "H"],
     question:
@@ -47388,7 +47388,7 @@ window.QUESTIONS_DATA = [
     id: 133,
     source_url: "https://mediktest.sk/otazky/upjs/chemia/68058",
     options: [
-      { letter: "A", correct: true, text: "lp" },
+      { letter: "A", correct: true, text: "1p" },
       { letter: "B", correct: false, text: "2p" },
       { letter: "C", correct: false, text: "4d" },
       { letter: "D", correct: true, text: "3f" },
@@ -47451,12 +47451,12 @@ window.QUESTIONS_DATA = [
       {
         letter: "C",
         correct: false,
-        text: "ak je orbitál charakterizovaný kvantovými číslami n = 3, l= 1, m = 0 je rovnako veľký ako orbitál s kvantovými číslami n = 4, /= 1, m = 0",
+        text: "ak je orbitál charakterizovaný kvantovými číslami n = 3, l= 1, m = 0 je rovnako veľký ako orbitál s kvantovými číslami n = 4, l= 1, m = 0",
       },
       {
         letter: "D",
         correct: false,
-        text: "ak n = 3 a / = 1, elektrón sa nachádza v elektrónovej vrstve M v orbitále s",
+        text: "ak n = 3 a l = 1, elektrón sa nachádza v elektrónovej vrstve M v orbitále s",
       },
       {
         letter: "E",
@@ -47466,7 +47466,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "F",
         correct: true,
-        text: "ak n = 4 a /= 3, elektrón sa nachádza v orbitále f",
+        text: "ak n = 4 a l= 3, elektrón sa nachádza v orbitále f",
       },
       {
         letter: "G",
@@ -47536,13 +47536,13 @@ window.QUESTIONS_DATA = [
       {
         letter: "B",
         correct: false,
-        text: "pre valenčné elektróny atómu ₉F môžu kvantové čísla nadobúdať hodnoty n=2,/=1,m =- 1,0,+1",
+        text: "pre valenčné elektróny atómu ₉F môžu kvantové čísla nadobúdať hodnoty n=2, l=1,m =- 1,0,+1",
       },
       { letter: "C", correct: true, text: "orbitály 3d a 4d sú rovnako veľké" },
       {
         letter: "D",
         correct: true,
-        text: "ak n = 4, l= 3, m = -2, s =+1/2 je elektrón v tom istom orbitále ako elektrón s kvantovými číslami n= 4, /= 3, m = +2, s= -1/2",
+        text: "ak n = 4, l= 3, m = -2, s =+1/2 je elektrón v tom istom orbitále ako elektrón s kvantovými číslami n= 4, l= 3, m = +2, s= -1/2",
       },
       {
         letter: "E",
@@ -47557,12 +47557,12 @@ window.QUESTIONS_DATA = [
       {
         letter: "G",
         correct: true,
-        text: "ak n = 3, /= 3, m =- 3 elektrón je na sfére M v f orbitále",
+        text: "ak n = 3, l= 3, m =- 3 elektrón je na sfére M v f orbitále",
       },
       {
         letter: "H",
         correct: false,
-        text: "b. ak / = 3, m = -3 až +3, v forbitáloch môže byť maximálne 14 elektrónov",
+        text: "ak l = 3, m = -3 až +3, v f orbitáloch môže byť maximálne 14 elektrónov",
       },
     ],
     correct_answers: ["C", "D", "E", "G"],
@@ -47585,12 +47585,12 @@ window.QUESTIONS_DATA = [
       {
         letter: "C",
         correct: false,
-        text: "dodaním energie elektrón prejde do najbližšieho prázdneho orbitálu, pričom / sa nezmení",
+        text: "dodaním energie elektrón prejde do najbližšieho prázdneho orbitálu, pričom l sa nezmení",
       },
       {
         letter: "D",
         correct: true,
-        text: "v základnom stave elektrón charakterizujú kvantové čísla n = 3 a / = 1, pre excitovaný stav platí n = 3, / = 2",
+        text: "v základnom stave elektrón charakterizujú kvantové čísla n = 3 a l = 1, pre excitovaný stav platí n = 3, l = 2",
       },
       {
         letter: "E",
@@ -47600,7 +47600,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "F",
         correct: true,
-        text: "3 elektróny atómu uhlíka môžu byť v excitovanom stave popísané kvantovým číslom /= 1",
+        text: "3 elektróny atómu uhlíka môžu byť v excitovanom stave popísané kvantovým číslom l= 1",
       },
       {
         letter: "G",
@@ -47643,7 +47643,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "E",
         correct: true,
-        text: "najskôr sa zapĺňajú orbitály s nižším súčtom (n + /)",
+        text: "najskôr sa zapĺňajú orbitály s nižším súčtom (n + l)",
       },
       {
         letter: "F",
@@ -47653,7 +47653,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "G",
         correct: true,
-        text: "počet degenerovaných orbitálov je daný vzťahom 2/+ 1",
+        text: "počet degenerovaných orbitálov je daný vzťahom 2l + 1",
       },
       {
         letter: "H",
@@ -47844,17 +47844,17 @@ window.QUESTIONS_DATA = [
       {
         letter: "F",
         correct: true,
-        text: "je nadbytok protónov, preto dochádza k premene ¹1p → ¹0n +⁰+1e",
+        text: "je nadbytok protónov, preto dochádza k premene ¹₁p → ¹₀n +⁰₊₁e",   
       },
       {
         letter: "G",
         correct: false,
         text: "je nadbytok protónov, preto dochádza k emisii elektrónov",
       },
-      { letter: "H", correct: true, text: "protónové číslo Z sa zmení na Z⁻¹" },
+      { letter: "H", correct: true, text: "protónové číslo Z sa zmení na Z-1" },
     ],
     correct_answers: ["C", "D", "F", "H"],
-    question: "Pri rádioaktívnej premene ¹¹6C → ¹¹5B",
+    question: "Pri rádioaktívnej premene ¹¹₆C → ¹¹₅B",
   },
   {
     id: 147,
@@ -48256,7 +48256,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "B",
         correct: true,
-        text: "pri rádioaktívnej premene ²¹²₈₃Bi → ²⁰⁸₈₁Tl sa uvoľní a žiarenie",
+        text: "pri rádioaktívnej premene ²¹²₈₃Bi → ²⁰⁸₈₁Tl sa uvoľní α žiarenie",
       },
       {
         letter: "C",
@@ -48404,7 +48404,7 @@ window.QUESTIONS_DATA = [
       {
         letter: "E",
         correct: true,
-        text: "ostreľovaním stabilného izotopu ³¹P deuterónmi vzniká rádioaktívny izotop ³²p",
+        text: "ostreľovaním stabilného izotopu ³¹P deuterónmi vzniká rádioaktívny izotop ³²P",
       },
       {
         letter: "F",
@@ -48424,7 +48424,7 @@ window.QUESTIONS_DATA = [
     ],
     correct_answers: ["A", "C", "D", "E"],
     question:
-      "Vyberte správne tvrdenie o atómoch ¹⁴N, ¹²C, ³⁴S, ²⁷AI, ³²S, ³¹p, ¹³C",
+      "Vyberte správne tvrdenie o atómoch ¹⁴N, ¹²C, ³⁴S, ²⁷Al, ³²S, ³¹P, ¹³C",
   },
   {
     id: 161,
