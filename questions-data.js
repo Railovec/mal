@@ -57159,7 +57159,7 @@ window.QUESTIONS_DATA = [
     ],
     correct_answers: ["A"],
     question:
-      "Aké sú hmotnostné zlomky jednotlivých prvkov v anilíne? (napr. w(H) = 0,076)",
+      "Aké sú hmotnostné zlomky jednotlivých prvkov v anilíne? (napr. w(H))",
   },
   {
     id: 478,
