@@ -1337,6 +1337,12 @@
 
                 <div class="field" style="margin-top:24px;">
                     <label>Znalosť podľa celkov</label>
+                    <div style="font-size:11.5px; opacity:.6; margin:0 0 5px;">Chémia: príklady (výpočtové úlohy)</div>
+                    <div class="seg" id="statsExamples" role="group" aria-label="Príklady v chémii" style="margin-bottom:12px;">
+                        <button type="button" data-m="with">S príkladmi</button>
+                        <button type="button" data-m="without">Bez príkladov</button>
+                        <button type="button" data-m="only">Iba príklady</button>
+                    </div>
                     <div style="display:flex; flex-wrap:wrap; gap:4px 14px; font-size:11.5px; opacity:.8; margin:0 0 4px;">
                         <span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:var(--good); margin-right:4px;"></span>zvládnuté</span>
                         <span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:var(--amber); margin-right:4px;"></span>rozpracované</span>
@@ -3247,9 +3253,29 @@ function masteryRow(label, items, big){
   </div>`;
 }
 
+// Prepínač príkladov v chémii pre túto časť štatistík (s / bez / iba príklady).
+// Biológiu sa netýka a nezávisí od voľby v Opakovaní.
+const STATS_EX_KEY = 'quiz_stats_examples';
+function loadStatsExamples(){
+  try{
+    const v = localStorage.getItem(STATS_EX_KEY);
+    return (v === 'without' || v === 'only') ? v : 'with';
+  }catch(e){ return 'with'; }
+}
+let statsExamples = loadStatsExamples();
+
 function renderMastery(){
+  document.querySelectorAll('#statsExamples button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.m === statsExamples);
+    b.onclick = ()=>{
+      statsExamples = b.dataset.m;
+      try{ localStorage.setItem(STATS_EX_KEY, statsExamples); }catch(e){}
+      renderMastery();
+    };
+  });
+  const okEx = q => q.subject !== 'chemia' || statsExamples === 'with' || (statsExamples === 'only' ? isChemExample(q) : !isChemExample(q));
   const wrap = document.getElementById('masteryWrap');
-  const pool = questions.filter(q=>q._hasAnswer);
+  const pool = questions.filter(q=>q._hasAnswer && okEx(q));
   if(!pool.length){
     wrap.innerHTML = '<div class="empty-state">Zatiaľ nie sú načítané žiadne otázky.</div>';
     return;
@@ -3257,7 +3283,7 @@ function renderMastery(){
   wrap.innerHTML = [['chemia', 'Chémia'], ['biologia', 'Biológia']].map(([subj, name])=>{
     const qs = pool.filter(q=>q.subject === subj);
     const rows = REPEAT_SECTIONS[subj].map(sec=>masteryRow(sec.label, qs.filter(q=>repeatSecIds(q).includes(sec.id)), false)).join('');
-    return `<div style="margin-bottom:22px;">${masteryRow(name + ' — celkovo', qs, true)}${rows}</div>`;
+    return `<div style="margin-bottom:22px;">${masteryRow(name + ' — celkovo' + (subj === 'chemia' && statsExamples !== 'with' ? (statsExamples === 'only' ? ' (iba príklady)' : ' (bez príkladov)') : ''), qs, true)}${rows}</div>`;
   }).join('');
 }
 
@@ -3265,10 +3291,10 @@ function renderMastery(){
 // Pri každej novej verzii zmeň 'id' a prepíš 'items' — okno sa ukáže každému
 // používateľovi jednorazovo, kým ho nezavrie (krížik alebo "Zavrieť").
 const WHATS_NEW = {
-  id: '2026-11-18k',
+  id: '2026-11-18l',
   title: 'Čo je nové',
   items: [
-    'Štatistiky: čas strávený v appke (dnes, 7 dní, spolu) a znalosť podľa celkov — koľko otázok si už prešiel a koľko z nich zvládaš.',
+    'Štatistiky: čas strávený v appke (dnes, 7 dní, spolu) a znalosť podľa celkov — koľko otázok si už prešiel a koľko z nich zvládaš. V chémii si vieš prepnúť príklady: s nimi, bez nich alebo iba príklady.',
     'Poznámky: ikonka ✎ v rohu otázky otvorí plátno na kreslenie (napr. štruktúrny vzorec). Funguje s Apple Pencil, prst sa pri pere ignoruje. Keď niečo fest preškrtáš (cikcak) a podržíš, preškrtnuté ťahy zmiznú — ako v Apple Poznámkach. „Späť“ to vráti.',
     'Tmavý režim: v Štatistiky → Nastavenia → Vzhľad vyberieš svetlú, tmavú alebo podľa systému.',
     'Opakovanie je nekonečný feed: po každých 100 otázkach (chémia a biológia pomiešané) uvidíš výsledok a môžeš pokračovať ďalšou stovkou. Najprv idú otázky, ktoré si pokazil, potom tie, ktoré je čas zopakovať (algoritmus SM-2), a nové. Okruhy, ktorým sa práve venuješ, si nastavíš v záložke Opakovanie, v chémii aj to, či chceš príklady: s nimi, bez nich alebo iba príklady. Prvá sekcia chémie je tu rozdelená na Názvoslovie a Pojmy, vzťahy. Počet možností (4 alebo 8) si vyberieš priamo v Opakovaní.',
